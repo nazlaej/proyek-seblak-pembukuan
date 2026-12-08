@@ -61,6 +61,28 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // pdo_mysql: ATTR_TIMEOUT hanya membatasi waktu koneksi (connect), bukan durasi query.
+                \PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 5),
+            ]) : [],
+        ],
+
+        'auth' => [
+            'driver' => env('AUTH_DB_CONNECTION', 'mysql'),
+            'url' => env('AUTH_DB_URL'),
+            'host' => env('AUTH_DB_HOST', 'layanan-pesanan-mysql-1'),
+            'port' => env('AUTH_DB_PORT', '3306'),
+            'database' => env('AUTH_DB_DATABASE', 'seblak_auth'),
+            'username' => env('AUTH_DB_USERNAME', 'seblak_auth_user'),
+            'password' => env('AUTH_DB_PASSWORD', ''),
+            'unix_socket' => env('AUTH_DB_SOCKET', ''),
+            'charset' => env('AUTH_DB_CHARSET', 'utf8mb4'),
+            'collation' => env('AUTH_DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('AUTH_MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

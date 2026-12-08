@@ -11,8 +11,18 @@ class RabbitMQ
     public static function koneksi(): AMQPStreamConnection
     {
         $c = config('rabbitmq');
+        $drain = config('graceful_drain', []);
 
-        return new AMQPStreamConnection($c['host'], $c['port'], $c['user'], $c['password'], $c['vhost']);
+        return new AMQPStreamConnection(
+            $c['host'],
+            $c['port'],
+            $c['user'],
+            $c['password'],
+            $c['vhost'],
+            connection_timeout: (float) ($drain['connection_close_timeout_seconds'] ?? 3),
+            // Harus lebih kecil dari read_write_timeout php-amqplib (default 3 detik).
+            channel_rpc_timeout: (float) ($drain['channel_rpc_timeout_seconds'] ?? 2),
+        );
     }
 
     /**
@@ -34,5 +44,6 @@ class RabbitMQ
         $channel->queue_declare('pembukuan.orders', false, true, false, false, false,
             new AMQPTable(['x-dead-letter-exchange' => 'seblak.dlx']));
         $channel->queue_bind('pembukuan.orders', 'seblak.events', 'order.created');
+        $channel->queue_bind('pembukuan.orders', 'seblak.events', 'order.status_changed');
     }
 }

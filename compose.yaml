@@ -1,19 +1,72 @@
 services:
+    pembukuan-consumer:
+        build:
+            context: './vendor/laravel/sail/runtimes/8.5'
+            dockerfile: Dockerfile
+            args:
+                WWWGROUP: '${WWWGROUP:-1000}'
+        image: 'sail-8.5/app'
+        command: ['php', 'artisan', 'pembukuan:konsumsi']
+        restart: unless-stopped
+        stop_grace_period: 45s
+        environment:
+            WWWUSER: '${WWWUSER:-1000}'
+            LARAVEL_SAIL: 1
+            APP_ENV: '${APP_ENV:?Set APP_ENV (production for production deployments)}'
+            APP_DEBUG: 'false'
+            APP_KEY: '${APP_KEY:?Set APP_KEY in the service environment}'
+            DB_CONNECTION: mysql
+            DB_HOST: mysql
+            DB_PORT: '3306'
+            DB_DATABASE: '${DB_DATABASE:?Set DB_DATABASE}'
+            DB_USERNAME: '${DB_USERNAME:?Set DB_USERNAME}'
+            DB_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
+            RABBITMQ_HOST: '${RABBITMQ_HOST:-rabbitmq}'
+            RABBITMQ_PORT: '${RABBITMQ_PORT:-5672}'
+            RABBITMQ_USER: '${RABBITMQ_USER:?Set RABBITMQ_USER}'
+            RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}'
+            RABBITMQ_VHOST: '${RABBITMQ_VHOST:-/}'
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+            - pesanan
     laravel.test:
         build:
             context: './vendor/laravel/sail/runtimes/8.5'
             dockerfile: Dockerfile
             args:
-                WWWGROUP: '${WWWGROUP}'
+                WWWGROUP: '${WWWGROUP:-1000}'
         image: 'sail-8.5/app'
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         ports:
-            - '${APP_PORT:-80}:80'
-            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
+            - '${HOST_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8084}:80'
+            - '${HOST_BIND_ADDRESS:-127.0.0.1}:${VITE_PORT:-5177}:${VITE_PORT:-5177}'
         environment:
-            WWWUSER: '${WWWUSER}'
+            WWWUSER: '${WWWUSER:-1000}'
             LARAVEL_SAIL: 1
+            APP_ENV: '${APP_ENV:?Set APP_ENV (production for production deployments)}'
+            APP_DEBUG: 'false'
+            APP_KEY: '${APP_KEY:?Set APP_KEY in the service environment}'
+            DB_CONNECTION: mysql
+            DB_HOST: mysql
+            DB_PORT: '3306'
+            DB_DATABASE: '${DB_DATABASE:?Set DB_DATABASE}'
+            DB_USERNAME: '${DB_USERNAME:?Set DB_USERNAME}'
+            DB_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
+            AUTH_SHARED_ENABLED: 'false'
+            AUTH_DB_CONNECTION: mysql
+            AUTH_DB_HOST: layanan-pesanan-mysql-1
+            AUTH_DB_PORT: '3306'
+            AUTH_DB_DATABASE: seblak_auth
+            AUTH_DB_USERNAME: '${AUTH_DB_USERNAME:?Set AUTH_DB_USERNAME}'
+            AUTH_DB_PASSWORD: '${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}'
+            RABBITMQ_HOST: '${RABBITMQ_HOST:-rabbitmq}'
+            RABBITMQ_PORT: '${RABBITMQ_PORT:-5672}'
+            RABBITMQ_USER: '${RABBITMQ_USER:?Set RABBITMQ_USER}'
+            RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}'
+            RABBITMQ_VHOST: '${RABBITMQ_VHOST:-/}'
             XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
             XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
             IGNITION_LOCAL_SITES_PATH: '${PWD}'
@@ -21,19 +74,18 @@ services:
             - '.:/var/www/html'
         networks:
             - sail
+            - pesanan
         depends_on:
             - mysql
     mysql:
         image: 'mysql:8.4'
         ports:
-            - '${FORWARD_DB_PORT:-3306}:3306'
+            - '${HOST_BIND_ADDRESS:-127.0.0.1}:${FORWARD_DB_PORT:-3311}:3306'
         environment:
-            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
-            MYSQL_ROOT_HOST: '%'
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD separately from DB_PASSWORD}'
             MYSQL_DATABASE: '${DB_DATABASE}'
-            MYSQL_USER: '${DB_USERNAME}'
-            MYSQL_PASSWORD: '${DB_PASSWORD}'
-            MYSQL_ALLOW_EMPTY_PASSWORD: 1
+            MYSQL_USER: '${DB_USERNAME:?Set DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD}'
             MYSQL_EXTRA_OPTIONS: '${MYSQL_EXTRA_OPTIONS:-}'
         volumes:
             - 'sail-mysql:/var/lib/mysql'
@@ -45,12 +97,15 @@ services:
                 - CMD
                 - mysqladmin
                 - ping
-                - '-p${DB_PASSWORD}'
+                - '-p${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}'
             retries: 3
             timeout: 5s
 networks:
     sail:
         driver: bridge
+    pesanan:
+        external: true
+        name: layanan-pesanan_sail
 volumes:
     sail-mysql:
         driver: local
